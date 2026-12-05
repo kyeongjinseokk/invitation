@@ -13,6 +13,20 @@ button,.contact-btn,.map-link,.cal-btn,.copy-btn,.acct-toggle,.replay-btn,.sc-ar
 .ct-acts{display:flex;gap:8px}
 .ct-act{flex:1;display:block;text-align:center;padding:12px 0;background:#86844f;color:#f6f2e2;text-decoration:none;font-family:'Noto Sans KR',sans-serif;font-weight:300;font-size:13px;letter-spacing:.04em;border:none;border-radius:0}
 .ct-close{display:block;width:100%;margin-top:10px;padding:11px 0;background:transparent;border:1px solid #c9c4a2;border-radius:0;color:#6b6640;font-family:'Noto Sans KR',sans-serif;font-size:12px}
+
+/* 배경음악 버튼 */
+.bgm-btn{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:44px;height:44px;z-index:210;display:none;align-items:center;justify-content:center;background:rgba(47,46,18,.75);border:none;border-radius:0;color:#f6f2e2;cursor:pointer;padding:0}
+.bgm-btn.show{display:flex}
+.bgm-btn svg{width:22px;height:22px;display:block}
+.bgm-btn .slash{display:none}
+.bgm-btn.off .slash{display:block}
+.bgm-btn.off svg .note{opacity:.55}
+.bgm-btn.on svg .note{animation:bgmPulse 1.6s ease-in-out infinite}
+@keyframes bgmPulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+.replay-btn{bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
+
+/* 우측 하단 플로팅 버튼: 원형 + 버튼 컬러 통일 */
+button.bgm-btn,button.replay-btn{border-radius:50%!important;background:#86844f!important;color:#f6f2e2!important;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 </style></head><body>
 <title>김진석 · 김경진 청첩장</title>
 <meta name="description" content="2027.01.30 토 오후 1시 · 군포제일교회 예루살렘예배당">
@@ -1185,6 +1199,47 @@ function addToCalendar(e) {
   function close(){dim.classList.remove('open');}
   document.getElementById('ctClose').addEventListener('click',close);
   dim.addEventListener('click',function(e){if(e.target===dim)close();});
+})();
+</script>
+
+<audio id="bgm" src="bgm.mp3" loop preload="auto" playsinline></audio>
+<button class="bgm-btn off" id="bgmBtn" type="button" aria-label="배경음악 켜기/끄기">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <g class="note">
+      <ellipse cx="6.6" cy="18" rx="2.9" ry="2.2" transform="rotate(-20 6.6 18)" fill="currentColor" stroke="none"/>
+      <ellipse cx="16.6" cy="16" rx="2.9" ry="2.2" transform="rotate(-20 16.6 16)" fill="currentColor" stroke="none"/>
+      <path d="M9.3 17.2V6.2M19.3 15.2V4.2"/>
+      <path d="M9.3 6.2L19.3 4.2V7L9.3 9Z" fill="currentColor" stroke-width="0.8"/>
+    </g>
+    <path class="slash" d="M4 4l16 16" stroke-width="1.8"/>
+  </svg>
+</button>
+<script>
+(function(){
+  var a=document.getElementById('bgm'),b=document.getElementById('bgmBtn');
+  var userOff=false, started=false;
+  a.volume=1;
+  function ui(){var on=!a.paused;b.classList.toggle('on',on);b.classList.toggle('off',!on);}
+  function tryPlay(){
+    if(userOff||!a.paused) return;
+    var p=a.play();
+    if(p&&p.then){p.then(function(){started=true;ui();detach();}).catch(function(){ui();});}
+  }
+  var evs=['touchstart','touchend','pointerdown','click','keydown','scroll','wheel'];
+  function kick(){tryPlay();}
+  function attach(){evs.forEach(function(e){window.addEventListener(e,kick,{passive:true,capture:true});});}
+  function detach(){evs.forEach(function(e){window.removeEventListener(e,kick,{capture:true});});}
+  a.addEventListener('play',ui);a.addEventListener('pause',ui);
+  b.addEventListener('click',function(e){
+    e.stopPropagation();
+    if(a.paused){userOff=false;a.play().then(ui).catch(ui);}else{userOff=true;a.pause();}
+  });
+  /* 메인 페이지로 넘어가는 시점에 재생 시도 (오프닝 애니메이션 약 6초) */
+  setTimeout(function(){b.classList.add('show');attach();tryPlay();},6100);
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden){if(!a.paused){a.pause();a._resume=true;}}
+    else if(a._resume&&!userOff){a._resume=false;a.play().catch(function(){});}
+  });
 })();
 </script>
 </body></html>
